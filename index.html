@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 반 전자책 도서관</title>
+<meta name="description" content="책장에 꽂힌 학급 전자책을 눌러 책장을 넘겨 보세요.">
+<style>
+/* VOICE: 따뜻한 학급 도서관 — 아이들 책이 주인공
+   IDEA: 교실 뒤편 나무 책장에 전면 진열된 그림책
+   PICTURE: 나무 선반 위에 표지가 보이게 세워 둔 책들
+   COLOUR: 문집 보라 #6a3fa0, 크림 벽, 나무 갈색 #9a6532, 노랑 포인트
+   TYPE: Jua(제목·버튼) + Gowun Dodum(본문) */
+:root{color-scheme:light dark;--bg:light-dark(#f4efe6,#1c1922);--ink:light-dark(#2a2333,#f1ecf7);--mute:light-dark(#6b6275,#b9b0c4);--pur:#6a3fa0;--pur2:light-dark(#ebe3f5,#2f2740);--yel:#ffc93c;--card:light-dark(#fff,#27222f);--line:light-dark(#ddd4c8,#3a3346);--wood:light-dark(#9a6532,#6e4524);--wood2:light-dark(#7a4b22,#4f3018)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,.btn{font-family:Jua,system-ui,sans-serif;font-weight:400}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<style>
+.hero{background:var(--pur);color:#fff;padding:clamp(22px,4vw,40px) max(5vw,16px)}
+.hero h1{margin:0;font-size:clamp(28px,5vw,46px);line-height:1.08;text-wrap:balance}
+.hero p{margin:8px 0 0;opacity:.9}
+</style>
+<header class="hero">
+  <h1 id="libName">우리 반 전자책 도서관</h1>
+  <p>책을 누르면 한 장씩 넘겨 볼 수 있어요.</p>
+</header>
+
+<style>
+.shelf{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,48px) max(3vw,12px) 20px}
+.rack{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,180px),1fr));column-gap:0;row-gap:clamp(26px,4vw,40px)}
+.slot{display:flex;flex-direction:column;align-items:center;padding:0 clamp(8px,1.6vw,20px);position:relative}
+.bk{display:block;border:0;padding:0;background:none;cursor:pointer;width:100%;perspective:900px;position:relative;z-index:1}
+.bk .cv{position:relative;width:100%;aspect-ratio:var(--ar,0.707);border-radius:2px 6px 6px 2px;overflow:hidden;background:#fff;box-shadow:-2px 0 0 #d9d2c6,6px 10px 16px rgba(40,20,10,.35),1px 1px 0 rgba(0,0,0,.08);transform:rotateY(-10deg);transform-origin:left center;transition:transform .35s ease,box-shadow .35s ease}
+.bk .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.bk .cv::after{content:"";position:absolute;inset:0;background:linear-gradient(to right,rgba(0,0,0,.35) 0,rgba(255,255,255,.25) 3%,rgba(0,0,0,.08) 6%,transparent 12%,transparent 88%,rgba(255,255,255,.12) 100%);pointer-events:none}
+.bk:hover .cv,.bk:focus-visible .cv{transform:rotateY(0) translateY(-8px);box-shadow:-2px 0 0 #d9d2c6,10px 18px 26px rgba(40,20,10,.38)}
+.board{position:relative;height:18px;margin:-4px calc(-1 * clamp(8px,1.6vw,20px)) 0;width:calc(100% + 2 * clamp(8px,1.6vw,20px));background:linear-gradient(var(--wood),var(--wood2));box-shadow:0 8px 12px rgba(60,30,10,.28),inset 0 2px 0 rgba(255,255,255,.18)}
+.ttl{margin-top:12px;text-align:center;font-family:Jua,sans-serif;font-size:17px;line-height:1.25;text-wrap:balance}
+.sub2{font-size:13px;color:var(--mute);text-align:center}
+.cp{margin-top:6px;border:0;background:var(--pur2);color:var(--pur);border-radius:16px;min-height:34px;padding:0 12px;font-size:14px;cursor:pointer}
+:root[data-theme=dark] .cp{color:#d9c8f2}
+.pend{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:2;background:var(--yel);color:#2a2333;font-size:12px;border-radius:10px;padding:2px 8px;white-space:nowrap}
+.empty{text-align:center;padding:50px 16px;color:var(--mute)}
+.empty svg{width:140px;display:block;margin:0 auto 12px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2a2333;color:#fff;border-radius:14px;padding:10px 16px;font-size:14px;z-index:200;max-width:90vw;overflow-wrap:anywhere;display:none}
+.toast.on{display:block}
+</style>
+<main class="shelf">
+  <div class="rack" id="rack"></div>
+  <div class="empty" id="empty" hidden>
+    <svg viewBox="0 0 140 90" aria-hidden="true"><rect x="10" y="70" width="120" height="12" rx="2" fill="#9a6532"/><rect x="22" y="22" width="28" height="48" rx="2" fill="#c9b6e4"/><rect x="54" y="30" width="22" height="40" rx="2" fill="#ffc93c"/><rect x="80" y="18" width="30" height="52" rx="2" fill="#6a3fa0"/></svg>
+    <div id="emptyT">아직 책장에 책이 없어요.</div>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<style>
+.foot{text-align:center;padding:24px 12px 40px;color:var(--mute);font-size:14px}
+.foot button{border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;min-height:44px;padding:0 10px}
+.adm{max-width:900px;margin:0 auto 50px;padding:0 max(3vw,12px)}
+.card{background:var(--card);border-radius:20px;padding:clamp(18px,3vw,28px);box-shadow:0 10px 30px rgba(40,20,60,.10);margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:24px;color:var(--pur)}
+:root[data-theme=dark] .card h2{color:#d9c8f2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.grid label,.lab{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute)}
+.grid input,.grid select{font-size:16px;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.grid input:focus,.grid select:focus{border-color:var(--pur);outline:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.btn{min-height:46px;padding:0 20px;border-radius:23px;border:0;cursor:pointer;font-size:18px;background:var(--pur2);color:var(--ink)}
+.btn.main{background:var(--pur);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.st{font-size:14px;color:var(--mute)}
+.st.ok{color:#2f8a4c}.st.bad{color:#c8371e}
+details{margin-top:12px;font-size:15px}
+summary{cursor:pointer;color:var(--pur);min-height:32px}
+:root[data-theme=dark] summary{color:#d9c8f2}
+details ol{padding-left:20px;margin:6px 0}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;min-height:150px;border:3px dashed var(--line);border-radius:16px;padding:18px;cursor:pointer;margin-bottom:12px}
+.drop:hover,.drop.over{border-color:var(--pur);background:var(--pur2)}
+.drop strong{font-family:Jua,sans-serif;font-weight:400;font-size:21px}
+.drop small{color:var(--mute)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.track{height:12px;border-radius:6px;background:var(--pur2);overflow:hidden;margin-top:14px;display:none}
+.track.on{display:block}
+.fill{height:100%;width:0;background:var(--pur);transition:width .2s}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.list img{width:44px;height:60px;object-fit:cover;border-radius:3px;background:#fff;flex:none}
+.list .t{flex:1}
+.list .t small{display:block;color:var(--mute)}
+.del{border:0;background:none;color:#c8371e;min-height:44px;padding:0 10px;cursor:pointer}
+</style>
+<footer class="foot"><button id="admBtn">선생님 메뉴</button></footer>
+
+<section class="adm" id="adm" hidden>
+  <div class="card">
+    <h2>1. GitHub 연결</h2>
+    <div class="grid">
+      <label>저장소 (아이디/저장소이름)<input id="cRepo" placeholder="예) damol38/ebooks" autocomplete="off"></label>
+      <label>GitHub 토큰<input id="cTok" type="password" placeholder="github_pat_로 시작" autocomplete="off"></label>
+    </div>
+    <div class="row"><button class="btn main" id="cSave">연결 확인</button><span class="st" id="cSt">토큰은 이 컴퓨터 브라우저에만 저장돼요.</span></div>
+    <details><summary>토큰 만드는 방법</summary>
+      <ol>
+        <li>GitHub 오른쪽 위 프로필 → Settings → 맨 아래 Developer settings</li>
+        <li>Personal access tokens → Fine-grained tokens → Generate new token</li>
+        <li>Repository access: Only select repositories → 이 사이트 저장소 선택</li>
+        <li>Permissions → Repository permissions → Contents: Read and write</li>
+        <li>만들어진 토큰(github_pat_…)을 복사해서 위 칸에 붙여 넣기</li>
+      </ol>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>2. 도서관 이름</h2>
+    <div class="grid"><label>맨 위 큰 제목<input id="sName" maxlength="60"></label></div>
+    <div class="row"><button class="btn" id="sSave" disabled>이름 저장</button><span class="st" id="sSt"></span></div>
+  </div>
+
+  <div class="card">
+    <h2>3. 새 책 올리기</h2>
+    <label class="drop" id="drop"><strong id="dT">PDF 파일을 끌어다 놓기</strong><small id="dS">또는 눌러서 고르기</small><input type="file" id="file" accept="application/pdf,.pdf"></label>
+    <div class="grid">
+      <label>책 제목<input id="bTitle" maxlength="80"></label>
+      <label>책 위 띠 문구<input id="bTop" value="고잔초등학교 2학년 1반" maxlength="60"></label>
+      <label>화질<select id="bQ"><option value="1000">보통 (가벼움)</option><option value="1400" selected>선명하게 (추천)</option><option value="1800">아주 선명하게</option></select></label>
+    </div>
+    <div class="row"><button class="btn main" id="up" disabled>책장에 올리기</button><span class="st" id="uSt"></span></div>
+    <div class="track" id="trk"><div class="fill" id="fill"></div></div>
+  </div>
+
+  <div class="card">
+    <h2>4. 올린 책 관리</h2>
+    <ul class="list" id="mList"></ul>
+    <div class="st" id="mSt"></div>
+  </div>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;z-index:100;display:none}
+.ov.on{display:block}
+
+/* 전자책 보기 화면 공통 */
+.eb{height:100%;display:flex;flex-direction:column;background:var(--ebbg,#efe9df);color:#2a2333;font-family:"Gowun Dodum",system-ui,sans-serif;overflow:hidden}
+.eb-top{background:#6a3fa0;color:#fff;padding:10px max(4vw,14px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.eb-cls{font-family:Jua,sans-serif;font-size:clamp(20px,3.2vw,30px);line-height:1.1;display:flex;align-items:center;gap:10px}
+.eb-dot{width:14px;height:14px;border-radius:50%;background:#ffc93c;flex:none}
+.eb-sub{font-size:14px;opacity:.88;margin-left:auto}
+.eb-x{min-height:40px;padding:0 16px;border-radius:20px;border:0;background:#ffc93c;color:#2a2333;font-family:Jua,sans-serif;font-size:16px;cursor:pointer}
+@media(max-width:600px){.eb-sub{margin-left:0;width:100%}}
+.eb-stage{flex:1;display:flex;align-items:center;justify-content:center;padding:16px 12px 8px;position:relative}
+.eb-book{margin:0 auto;position:relative;z-index:1}
+.eb-page{background:#fff}
+.eb-page img{width:100%;height:100%;object-fit:contain;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.eb-page::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2}
+.two .eb-page.L::after{background:linear-gradient(to left,rgba(0,0,0,.30) 0,rgba(0,0,0,.12) 1.2%,rgba(0,0,0,.05) 4%,transparent 10%);box-shadow:inset -1px 0 0 rgba(0,0,0,.35)}
+.two .eb-page.R::after{background:linear-gradient(to right,rgba(0,0,0,.30) 0,rgba(0,0,0,.12) 1.2%,rgba(0,0,0,.05) 4%,transparent 10%);box-shadow:inset 1px 0 0 rgba(0,0,0,.35)}
+.two .eb-page.C::after,.one .eb-page::after{background:linear-gradient(to right,rgba(0,0,0,.22) 0,rgba(0,0,0,.06) 2.5%,transparent 6%)}
+.eb-base{position:absolute;z-index:0;border-radius:8px;background:#55357f;box-shadow:0 22px 34px rgba(30,10,50,.38),0 4px 8px rgba(30,10,50,.25);transition:left .5s ease,width .5s ease;display:none}
+.eb-base i{position:absolute;inset:10px 12px 18px;background:#f7f3ec;box-shadow:2px 2px 0 #ece6db,-2px 2px 0 #ece6db,4px 4px 0 #ddd5c8,-4px 4px 0 #ddd5c8,6px 6px 0 #cfc6b7,-6px 6px 0 #cfc6b7}
+.eb-fb{display:flex;justify-content:center;gap:0}
+.eb-fb img{background:#fff;box-shadow:0 10px 24px rgba(0,0,0,.2)}
+.eb-bar{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 12px 14px;flex-wrap:wrap}
+.eb-b{min-height:44px;min-width:44px;padding:0 16px;border-radius:22px;border:0;background:#fff;color:#2a2333;box-shadow:0 2px 0 rgba(0,0,0,.08);font-family:Jua,sans-serif;font-size:17px;cursor:pointer}
+.eb-b.m{background:#6a3fa0;color:#fff}
+.eb-b:disabled{opacity:.4;cursor:default}
+.eb-n{font-family:Jua,sans-serif;font-size:17px;min-width:84px;text-align:center}
+.eb-j{min-height:44px;border-radius:22px;border:0;padding:0 12px;background:#fff;color:#2a2333;font-size:16px}
+
+.eb-sh{background:#fff}
+
+</style>
+<div class="ov" id="ov"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+<script>
+// 전자책 보기 화면: 이 함수는 저장된 전자책 파일에도 그대로 들어갑니다.
+function mountBook(root,IM,O){
+  const N=IM.length, R=O.ratio||1.414;
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  root.innerHTML='<div class="eb"><header class="eb-top"><div class="eb-cls"><span class="eb-dot"></span><span>'+esc(O.top||'')+'</span></div><div class="eb-sub">'+esc(O.title||'')+'</div>'+(O.onShare?'<button class="eb-x eb-sh">주소 복사</button>':'')+(O.onClose?'<button class="eb-x">닫기 ✕</button>':'')+'</header>'+
+    '<main class="eb-stage"><div class="eb-base"><i></i></div><div class="eb-book"></div></main>'+
+    '<nav class="eb-bar"><button class="eb-b" data-a="h" aria-label="처음으로">⏮ 처음으로</button><button class="eb-b m" data-a="p" aria-label="이전 장">◀ 이전</button><span class="eb-n"></span><button class="eb-b m" data-a="n" aria-label="다음 장">다음 ▶</button>'+
+    '<select class="eb-j" aria-label="쪽으로 이동">'+IM.map((_,i)=>'<option value="'+i+'">'+(i+1)+'쪽</option>').join('')+'</select><button class="eb-b" data-a="f">크게 보기</button></nav></div>';
+  const q=s=>root.querySelector(s);
+  const stage=q('.eb-stage'), base=q('.eb-base'), num=q('.eb-n'), jump=q('.eb-j'), home=q('[data-a=h]'), prev=q('[data-a=p]'), next=q('[data-a=n]');
+  let book=q('.eb-book'), pf=null, cur=0, two=true, pw=0, ph=0, lastKey='', rt=null, dead=false;
+  const lone=(N-1)%2===1;
+  function fit(){const r=stage.getBoundingClientRect(),aw=r.width-24,ah=r.height-24;two=aw>ah*(1/R)*1.4&&N>1;const k=two?2:1;let h=ah,w=h/R;if(w*k>aw){w=aw/k;h=w*R}return{w:Math.floor(w),h:Math.floor(h)}}
+  function spread(c){return two&&c>0?(c%2?c:c-1):c}
+  function show(){const a=spread(cur);num.textContent=(two&&cur>0&&a+1<N?(a+1)+'–'+(a+2):(cur+1))+' / '+N;prev.disabled=cur<=0;home.disabled=cur<=0;next.disabled=two&&cur>0?a+1>=N-1:cur>=N-1;jump.value=String(cur)}
+  function place(){
+    if(!pf){base.style.display='none';return}
+    const sr=stage.getBoundingClientRect(),br=book.getBoundingClientRect();
+    let w=two?pw*2:pw,x=br.left-sr.left+(br.width-w)/2;
+    if(two&&cur===0){x+=pw;w=pw}else if(two&&cur>=N-1&&lone){w=pw}
+    Object.assign(base.style,{display:'block',left:(x-12)+'px',top:(br.top-sr.top-10)+'px',width:(w+24)+'px',height:(ph+28)+'px'});
+  }
+  function simple(){
+    base.style.display='none';const s=fit();let idx=[cur];
+    if(two&&cur>0){const a=spread(cur);idx=[a];if(a+1<N)idx.push(a+1)}
+    book.className='eb-book eb-fb';book.innerHTML=idx.map(i=>'<img alt="'+(i+1)+'쪽" style="width:'+s.w+'px;height:'+s.h+'px" src="'+IM[i]+'">').join('');show();
+  }
+  function build(){
+    const s=fit();pw=s.w;ph=s.h;
+    book.className='eb-book '+(two?'two':'one');book.style.width=(two?pw*2:pw)+'px';
+    book.innerHTML=IM.map((u,i)=>'<div class="eb-page '+(i===0?'C':(i%2?'L':'R'))+'" data-density="'+(i===0||i===N-1?'hard':'soft')+'"><img alt="'+(i+1)+'쪽" src="'+u+'"></div>').join('');
+    pf=new St.PageFlip(book,{width:pw,height:ph,size:'fixed',showCover:true,usePortrait:!two,autoSize:false,maxShadowOpacity:.4,mobileScrollSupport:false,flippingTime:700});
+    pf.loadFromHTML(book.querySelectorAll('.eb-page'));
+    pf.on('flip',e=>{cur=e.data;show();place()});
+    if(cur)pf.turnToPage(cur);
+    requestAnimationFrame(place);show();
+  }
+  function start(){if(window.St&&St.PageFlip){try{build();return}catch(e){pf=null}}simple()}
+  function rebuild(){if(pf){try{pf.destroy()}catch(e){}pf=null}const old=q('.eb-book');if(old)old.remove();book=document.createElement('div');book.className='eb-book';stage.appendChild(book);start()}
+  function go(p){p=Math.max(0,Math.min(N-1,p));if(pf)pf.flip(p);else{cur=p;simple()}}
+  home.onclick=()=>{if(pf){try{pf.flip(0)}catch(e){pf.turnToPage(0);cur=0;show();place()}}else go(0)};
+  prev.onclick=()=>{if(pf)pf.flipPrev();else go(two&&cur>1?spread(cur)-2:cur-1)};
+  next.onclick=()=>{if(pf)pf.flipNext();else go(two?(cur===0?1:spread(cur)+2):cur+1)};
+  jump.onchange=()=>{const p=+jump.value;if(pf){pf.turnToPage(p);cur=p;show();place()}else go(p)};
+  q('[data-a=f]').onclick=()=>{try{const d=document;if(d.fullscreenElement)d.exitFullscreen();else root.requestFullscreen().catch(()=>{})}catch(e){}};
+  if(O.onClose)q('.eb-x:not(.eb-sh)').onclick=O.onClose;
+  if(O.onShare)q('.eb-sh').onclick=O.onShare;
+  const key=e=>{if(dead)return;if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT')return;
+    if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next.click()}
+    else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev.click()}
+    else if(e.key==='Home'){e.preventDefault();home.click()}
+    else if(e.key==='Escape'&&O.onClose)O.onClose()};
+  document.addEventListener('keydown',key);
+  const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{const r=stage.getBoundingClientRect(),k=Math.round(r.width)+'x'+Math.round(r.height);if(k===lastKey||r.width<50)return;const firstRun=!lastKey;lastKey=k;if(firstRun)start();else rebuild()},150)});
+  ro.observe(stage);
+  return()=>{dead=true;ro.disconnect();document.removeEventListener('keydown',key);if(pf){try{pf.destroy()}catch(e){}}root.innerHTML=''};
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=i=>String(i).padStart(3,'0');
+const pageUrl=(b,i)=>'books/'+b.id+'/'+pad(i+1)+'.jpg';
+let LIB={name:'우리 반 전자책 도서관',books:[]};
+const localCover={};
+let closeView=null;
+
+// ---------- 책장 ----------
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3500)}
+function bookLink(b){return location.origin+location.pathname+'#b-'+b.id}
+async function copyLink(b){
+  const u=bookLink(b);
+  try{await navigator.clipboard.writeText(u);toast('주소를 복사했어요: '+u)}catch(e){toast('이 주소를 복사해 보내세요: '+u)}
+}
+function render(){
+  $('libName').textContent=LIB.name;document.title=LIB.name;
+  const bs=[...LIB.books].sort((a,b)=>(b.created||'').localeCompare(a.created||''));
+  $('empty').hidden=bs.length>0;
+  $('rack').innerHTML=bs.map(b=>{
+    const cover=localCover[b.id]||pageUrl(b,0);
+    return '<div class="slot">'+(localCover[b.id]?'<span class="pend">게시 중… 1~2분</span>':'')+
+      '<button class="bk" data-id="'+esc(b.id)+'" aria-label="'+esc(b.title)+' 열기" style="--ar:'+(1/(b.ratio||1.414)).toFixed(4)+'"><div class="cv"><img src="'+esc(cover)+'" alt="" loading="lazy"></div></button>'+
+      '<div class="board"></div><div class="ttl">'+esc(b.title)+'</div><div class="sub2">'+b.pages+'쪽</div>'+
+      '<button class="cp" data-cp="'+esc(b.id)+'">주소 복사</button></div>';
+  }).join('');
+  renderManage();
+}
+$('rack').onclick=e=>{
+  const c=e.target.closest('[data-cp]');if(c){const b=LIB.books.find(x=>x.id===c.dataset.cp);if(b)copyLink(b);return}
+  const k=e.target.closest('.bk');if(k)location.hash='b-'+k.dataset.id;
+};
+
+function route(){
+  const m=location.hash.match(/^#b-([\w-]+)$/);
+  const b=m&&LIB.books.find(x=>x.id===m[1]);
+  if(closeView){closeView();closeView=null}
+  const ov=$('ov');
+  if(!b){ov.classList.remove('on');document.body.style.overflow='';return}
+  ov.classList.add('on');document.body.style.overflow='hidden';
+  const imgs=Array.from({length:b.pages},(_,i)=>pageUrl(b,i));
+  closeView=mountBook(ov,imgs,{top:b.top,title:b.title,ratio:b.ratio,
+    onShare:()=>copyLink(b),
+    onClose:()=>{history.replaceState(null,'',location.pathname+location.search);route()}});
+}
+addEventListener('hashchange',route);
+
+async function loadLib(){
+  try{
+    const r=await fetch('books.json?v='+Date.now(),{cache:'no-store'});
+    if(r.ok){const j=await r.json();LIB={name:j.name||LIB.name,books:Array.isArray(j.books)?j.books:[]}}
+    else if(r.status===404){$('emptyT').textContent='아직 책장에 책이 없어요. 아래 「선생님 메뉴」에서 첫 책을 올려 보세요.'}
+  }catch(e){$('emptyT').textContent='책 목록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'}
+  render();route();
+}
+
+// ---------- 선생님 메뉴 ----------
+let cfg={repo:'',token:'',branch:'main'};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('shelf-cfg')||'{}'))}catch(e){}
+if(!cfg.repo&&/\.github\.io$/.test(location.hostname)){
+  const owner=location.hostname.split('.')[0], seg=location.pathname.split('/').filter(Boolean)[0];
+  cfg.repo=owner+'/'+(seg&&!seg.endsWith('.html')?seg:location.hostname);
+}
+$('cRepo').value=cfg.repo;$('cTok').value=cfg.token;
+let ok=false;
+$('admBtn').onclick=()=>{const a=$('adm');a.hidden=!a.hidden;if(!a.hidden){a.scrollIntoView({behavior:'smooth'});$('sName').value=LIB.name;if(cfg.token&&!ok)connect()}};
+
+async function gh(path,opt={}){
+  const r=await fetch('https://api.github.com/repos/'+cfg.repo+path,{method:opt.method||'GET',
+    headers:Object.assign({'Accept':'application/vnd.github+json','Authorization':'Bearer '+cfg.token,'X-GitHub-Api-Version':'2022-11-28'},opt.headers||{}),
+    body:opt.body?JSON.stringify(opt.body):undefined});
+  if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}const er=new Error(r.status+' '+m);er.status=r.status;throw er}
+  return opt.raw?r.text():r.json();
+}
+function setSt(id,t,cls){const e=$(id);e.textContent=t;e.className='st'+(cls?' '+cls:'')}
+async function connect(){
+  cfg.repo=$('cRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,'');cfg.token=$('cTok').value.trim();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(cfg.repo)||!cfg.token){setSt('cSt','저장소와 토큰을 모두 적어 주세요.','bad');return}
+  setSt('cSt','확인하는 중…');
+  try{
+    const r=await gh('');cfg.branch=r.default_branch||'main';
+    if(r.permissions&&r.permissions.push===false)throw new Error('이 토큰에는 쓰기 권한이 없어요 (Contents: Read and write 필요)');
+    try{localStorage.setItem('shelf-cfg',JSON.stringify(cfg))}catch(e){}
+    ok=true;setSt('cSt','연결됐어요! ('+cfg.repo+')','ok');
+    $('sSave').disabled=false;$('up').disabled=!pdfFile;
+    try{const t=await gh('/contents/books.json?ref='+cfg.branch,{raw:true,headers:{Accept:'application/vnd.github.raw+json'}});const j=JSON.parse(t);LIB={name:j.name||LIB.name,books:j.books||[]};render();$('sName').value=LIB.name}catch(e){}
+  }catch(e){ok=false;setSt('cSt','연결 실패: '+(e.status===401?'토큰이 틀렸거나 만료됐어요':e.status===404?'저장소를 찾을 수 없어요 (이름·토큰 권한 확인)':e.message),'bad')}
+}
+$('cSave').onclick=connect;
+
+// 여러 파일을 한 번에 저장(커밋)
+async function commit(adds,dels,msg,prog){
+  const ref=await gh('/git/ref/heads/'+cfg.branch), head=ref.object.sha, c=await gh('/git/commits/'+head);
+  const tree=new Array(adds.length);let done=0,next=0;
+  async function worker(){while(next<adds.length){const i=next++,a=adds[i];
+    const bl=await gh('/git/blobs',{method:'POST',body:a.b64!=null?{content:a.b64,encoding:'base64'}:{content:a.text,encoding:'utf-8'}});
+    tree[i]={path:a.path,mode:'100644',type:'blob',sha:bl.sha};done++;prog&&prog(done,adds.length)}}
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  for(const p of dels)tree.push({path:p,mode:'100644',type:'blob',sha:null});
+  const t=await gh('/git/trees',{method:'POST',body:{base_tree:c.tree.sha,tree}});
+  const nc=await gh('/git/commits',{method:'POST',body:{message:msg,tree:t.sha,parents:[head]}});
+  await gh('/git/refs/heads/'+cfg.branch,{method:'PATCH',body:{sha:nc.sha}});
+}
+// 저장소의 최신 목록을 읽어 와서 고친 뒤 저장
+async function freshLib(){
+  try{const t=await gh('/contents/books.json?ref='+cfg.branch,{raw:true,headers:{Accept:'application/vnd.github.raw+json'}});const j=JSON.parse(t);return{name:j.name||LIB.name,books:j.books||[]}}
+  catch(e){if(e.status===404)return{name:LIB.name,books:[]};throw e}
+}
+const libFile=l=>({path:'books.json',text:JSON.stringify(l,null,1)});
+
+$('sSave').onclick=async()=>{
+  if(!ok)return;const nm=$('sName').value.trim();if(!nm)return;
+  $('sSave').disabled=true;setSt('sSt','저장하는 중…');
+  try{const l=await freshLib();l.name=nm;await commit([libFile(l),{path:'.nojekyll',text:''}],[],'도서관 이름 변경');LIB=l;render();setSt('sSt','저장했어요. 1~2분 뒤 모두에게 보여요.','ok')}
+  catch(e){setSt('sSt','저장 실패: '+e.message,'bad')}
+  $('sSave').disabled=false;
+};
+
+let pdfFile=null;
+function pick(f){
+  if(!f)return;if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){$('dS').textContent='PDF 파일만 올릴 수 있어요.';return}
+  pdfFile=f;$('dT').textContent='✔ '+f.name;$('dS').textContent=(f.size/1048576).toFixed(1)+' MB';
+  $('bTitle').value=f.name.replace(/\.pdf$/i,'');$('up').disabled=!ok;
+  if(!ok)setSt('uSt','먼저 1번에서 GitHub 연결을 해 주세요.','bad');
+}
+$('file').onchange=()=>pick($('file').files[0]);
+const drop=$('drop');
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>pick(e.dataTransfer.files[0]));
+const bar=v=>{$('trk').classList.add('on');$('fill').style.width=Math.round(v*100)+'%'};
+
+$('up').onclick=async()=>{
+  if(!ok||!pdfFile)return;
+  if(!window.pdfjsLib){setSt('uSt','PDF 도구를 불러오지 못했어요. 새로고침해 주세요.','bad');return}
+  const title=$('bTitle').value.trim()||'제목 없는 책', top=$('bTop').value.trim();
+  $('up').disabled=true;bar(0);
+  try{
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    setSt('uSt','PDF 여는 중…');
+    const pdf=await pdfjsLib.getDocument({data:await pdfFile.arrayBuffer()}).promise;
+    const n=pdf.numPages, target=+$('bQ').value, d=new Date();
+    const id=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'-'+Math.random().toString(36).slice(2,7);
+    const adds=[];let ratio=1.414, cover='';
+    for(let i=1;i<=n;i++){
+      setSt('uSt',i+' / '+n+'쪽 그림으로 바꾸는 중…');bar((i-1)/n*.5);
+      const pg=await pdf.getPage(i), v1=pg.getViewport({scale:1});if(i===1)ratio=v1.height/v1.width;
+      const vp=pg.getViewport({scale:target/v1.width}), cv=document.createElement('canvas');
+      cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+      const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+      await pg.render({canvasContext:ctx,viewport:vp}).promise;
+      const u=cv.toDataURL('image/jpeg',.82);if(i===1)cover=u;
+      adds.push({path:'books/'+id+'/'+pad(i)+'.jpg',b64:u.split(',')[1]});pg.cleanup();
+    }
+    setSt('uSt','책장 목록 확인 중…');
+    const l=await freshLib();
+    const book={id,title,top,pages:n,ratio:+ratio.toFixed(4),created:d.toISOString()};
+    l.books.push(book);
+    adds.push(libFile(l),{path:'.nojekyll',text:''});
+    await commit(adds,[],'책 추가: '+title,(k,t)=>{bar(.5+k/t*.5);setSt('uSt','GitHub에 올리는 중… '+k+' / '+t)});
+    LIB=l;localCover[id]=cover;render();bar(1);
+    setSt('uSt','올렸어요! 1~2분 뒤 학부모님도 볼 수 있어요. 책 주소: '+bookLink(book),'ok');
+    pdfFile=null;$('dT').textContent='PDF 파일을 끌어다 놓기';$('dS').textContent='또는 눌러서 고르기';$('file').value='';
+  }catch(e){setSt('uSt','올리지 못했어요: '+e.message,'bad');$('up').disabled=false;return}
+  $('up').disabled=true;
+};
+
+function renderManage(){
+  const bs=[...LIB.books].sort((a,b)=>(b.created||'').localeCompare(a.created||''));
+  $('mList').innerHTML=bs.length?bs.map(b=>'<li><img src="'+esc(localCover[b.id]||pageUrl(b,0))+'" alt=""><div class="t">'+esc(b.title)+'<small>'+b.pages+'쪽 · '+esc((b.created||'').slice(0,10))+'</small></div><button class="del" data-del="'+esc(b.id)+'">삭제</button></li>').join(''):'<li class="st">아직 올린 책이 없어요.</li>';
+}
+$('mList').onclick=async e=>{
+  const btn=e.target.closest('[data-del]');if(!btn)return;
+  if(!ok){setSt('mSt','먼저 1번에서 GitHub 연결을 해 주세요.','bad');return}
+  const b=LIB.books.find(x=>x.id===btn.dataset.del);if(!b)return;
+  if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='정말 삭제? 한 번 더 누르기';setTimeout(()=>{btn.dataset.sure='';btn.textContent='삭제'},4000);return}
+  btn.disabled=true;setSt('mSt','「'+b.title+'」 삭제하는 중…');
+  try{
+    const l=await freshLib();const cur=l.books.find(x=>x.id===b.id)||b;l.books=l.books.filter(x=>x.id!==b.id);
+    const dels=Array.from({length:cur.pages},(_,i)=>pageUrl(cur,i));
+    try{await commit([libFile(l)],dels,'책 삭제: '+b.title)}
+    catch(er){if(er.status===422)await commit([libFile(l)],[],'책 삭제: '+b.title);else throw er}
+    LIB=l;render();setSt('mSt','삭제했어요. 1~2분 뒤 책장에서 사라져요.','ok');
+  }catch(er){setSt('mSt','삭제 실패: '+er.message,'bad');btn.disabled=false}
+};
+
+loadLib();
+}
+</script>
+</body>
+</html>
